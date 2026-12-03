@@ -4,7 +4,7 @@
    ============================================================================ */
 
 // *** สำคัญ: นำ Web App URL ที่ได้จากการ Deploy ไฟล์ Code.gs มาวางแทนที่ข้อความด้านล่าง ***
-const API_URL = "YOUR_APPS_SCRIPT_WEB_APP_URL_HERE";
+const API_URL = "https://script.google.com/macros/s/AKfycby-sam7w9YjhSiL7xbohd8ARdQhruUXKyV_HnV5O_Yk_2AiV7VYuy3NdVIGMiaEPLZXeg/exec";
 
 const MAX_FILE_SIZE_BYTES = 20 * 1024 * 1024; // 20 MB
 const ALLOWED_EXTENSIONS = [
