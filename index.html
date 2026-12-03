@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>ระบบส่งงานนักศึกษา — 09412315 คอมพิวเตอร์และการวิเคราะห์ข้อมูล</title>
+  <title>09412315 คอมพิวเตอร์และการวิเคราะห์ข้อมูล (Computer and Data Analysis)</title>
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link href="https://fonts.googleapis.com/css2?family=Inter:wght@500;600;700;800&family=Sarabun:wght@400;500;600;700&display=swap" rel="stylesheet" />
@@ -15,15 +15,30 @@
     <div class="container navbar-inner">
       <div class="brand-wrap">
         <span class="brand-code">09412315</span>
-        <span class="brand-title">ระบบส่งงานนักศึกษา · คอมพิวเตอร์และการวิเคราะห์ข้อมูล</span>
+        <span id="brand-course-title" class="brand-title">คอมพิวเตอร์และการวิเคราะห์ข้อมูล</span>
+
+        <!-- Course Section Menu (Visible after login when viewing Course Overview) -->
+        <ul id="course-nav-menu" class="course-nav-links hidden">
+          <li><a href="#sec-description">Description</a></li>
+          <li><a href="#sec-outcomes">Outcomes</a></li>
+          <li><a href="#sec-assessment">Assessment</a></li>
+          <li><a href="#sec-grading">Grading</a></li>
+          <li><a href="#sec-materials">Materials</a></li>
+        </ul>
       </div>
 
       <div id="nav-user-area" class="nav-user-area hidden">
+        <button id="btn-nav-course" type="button" class="btn btn-outline btn-sm hidden">
+          หน้ารายละเอียดรายวิชา
+        </button>
+        <button id="btn-nav-portal" type="button" class="btn btn-primary btn-sm">
+          เข้าสู่ระบบส่งงาน
+        </button>
         <div class="user-pill">
           <span id="nav-role-tag" class="role-tag">นักศึกษา</span>
           <span id="nav-user-name"></span>
         </div>
-        <button id="btn-refresh" type="button" class="btn btn-outline btn-sm">รีเฟรชข้อมูล</button>
+        <button id="btn-refresh" type="button" class="btn btn-outline btn-sm">รีเฟรช</button>
         <button id="btn-logout" type="button" class="btn btn-danger-outline btn-sm">ออกจากระบบ</button>
       </div>
     </div>
@@ -36,7 +51,7 @@
         <div>
           <div class="banner-meta">RMUTT 09412315 · ภาคการศึกษา 2/2569</div>
           <h1 class="banner-title-th">คอมพิวเตอร์และการวิเคราะห์ข้อมูล</h1>
-          <p class="banner-title-en">Computer and Data Analysis — ระบบส่งงานและตรวจให้คะแนนออนไลน์</p>
+          <p class="banner-title-en">Computer and Data Analysis</p>
         </div>
         <div class="banner-instructor-box">
           <div class="banner-instructor-label">อาจารย์ผู้สอน</div>
@@ -48,19 +63,52 @@
 
   <!-- Main Content -->
   <main class="container">
-    <!-- Notice if API_URL is not configured yet -->
+    <!-- Warning if API_URL is not configured yet -->
     <div id="api-config-warning" class="alert alert-warning hidden">
       <strong>ยังไม่ได้เชื่อมต่อ Google Apps Script Web App URL:</strong>
-      กรุณาเปิดไฟล์ <code>app.js</code> แล้วนำ Web App URL ที่ได้จากการ Deploy <code>Code.gs</code> มาใส่ในตัวแปร <code>API_URL</code> (ดูขั้นตอนอย่างละเอียดในไฟล์ <code>README.md</code>)
+      กรุณาเปิดไฟล์ <code>app.js</code> แล้วนำ Web App URL ที่ได้จากการ Deploy <code>Code.gs</code> มาใส่ในตัวแปร <code>API_URL</code> (ดูขั้นตอนในไฟล์ <code>README.md</code>)
     </div>
 
-    <!-- ==================== VIEW 1: LOGIN ==================== -->
-    <section id="view-login" class="login-shell">
-      <div class="card">
+    <!-- ==================== VIEW 1: LANDING COURSE PAGE + LOGIN ==================== -->
+    <section id="view-login" class="landing-grid">
+      <div class="card" style="margin-bottom:0;">
         <div class="card-header">
           <div>
-            <h2 class="card-title">เข้าสู่ระบบส่งงาน</h2>
-            <p class="card-subtitle">สำหรับนักศึกษา Username=Gmail / Password=รหัสนักศึกษา</p>
+            <h2 class="card-title">ยินดีต้อนรับสู่เว็บไซต์รายวิชา 09412315</h2>
+            <p class="card-subtitle">คอมพิวเตอร์และการวิเคราะห์ข้อมูล (Computer and Data Analysis)</p>
+          </div>
+          <span class="section-tag">2/2569</span>
+        </div>
+
+        <p style="margin-top:0; color:var(--slate-700);">
+          เว็บไซต์นี้รวบรวมข้อมูลรายละเอียดรายวิชา เอกสารประกอบการเรียนการสอน และระบบส่งงานออนไลน์สำหรับนักศึกษาที่ลงทะเบียนเรียนในรายวิชา <strong>09412315 คอมพิวเตอร์และการวิเคราะห์ข้อมูล</strong>
+        </p>
+
+        <div class="feature-list">
+          <div class="feature-item">
+            <div class="feature-item-title">1. รายละเอียดรายวิชาและเกณฑ์การประเมิน</div>
+            <div class="feature-item-desc">คำอธิบายรายวิชา (Description), ผลลัพธ์การเรียนรู้ (Outcomes), วิธีการประเมิน (Assessment) และเกณฑ์ระดับคะแนน (Grading)</div>
+          </div>
+          <div class="feature-item">
+            <div class="feature-item-title">2. เอกสารประกอบการเรียน (Class Materials)</div>
+            <div class="feature-item-desc">ดาวน์โหลดสไลด์ เอกสารประกอบการสอน และไฟล์ชุดข้อมูลฝึกปฏิบัติแยกตามบทเรียน</div>
+          </div>
+          <div class="feature-item">
+            <div class="feature-item-title">3. ระบบส่งงานและติดตามผลคะแนนออนไลน์</div>
+            <div class="feature-item-desc">ส่งไฟล์งานรายบท ตรวจสอบสถานะการตรวจ และดูคะแนนพร้อมข้อเสนอแนะจากอาจารย์ผู้สอน</div>
+          </div>
+        </div>
+
+        <div class="alert alert-info" style="margin-top:16px; margin-bottom:0;">
+          กรุณาเข้าสู่ระบบด้วย <strong>Username</strong> และ <strong>Password</strong> ที่ได้รับ เพื่อเข้าดูรายละเอียดรายวิชา เอกสารประกอบการเรียน และส่งงาน
+        </div>
+      </div>
+
+      <div class="card" style="margin-bottom:0;">
+        <div class="card-header">
+          <div>
+            <h2 class="card-title">เข้าสู่ระบบ</h2>
+            <p class="card-subtitle">เลือกประเภทผู้ใช้งานและกรอกข้อมูลบัญชี</p>
           </div>
         </div>
 
@@ -105,15 +153,102 @@
       </div>
     </section>
 
-    <!-- ==================== VIEW 2: STUDENT DASHBOARD ==================== -->
+    <!-- ==================== VIEW 2: COURSE DETAILS (SHOWN AFTER LOGIN) ==================== -->
+    <section id="view-course" class="hidden">
+      <!-- Top Call-to-Action Bar -->
+      <div class="portal-cta-bar">
+        <div>
+          <div id="course-welcome-title" class="portal-cta-title">ยินดีต้อนรับเข้าสู่รายวิชา 09412315</div>
+          <div id="course-welcome-sub" class="portal-cta-sub">ตรวจสอบรายละเอียดรายวิชาและดาวน์โหลดเอกสารด้านล่าง หรือกดปุ่มเพื่อเข้าสู่ระบบส่งงาน</div>
+        </div>
+        <button id="btn-course-go-portal" type="button" class="btn btn-primary btn-lg">
+          เข้าสู่ระบบส่งงาน &rarr;
+        </button>
+      </div>
+
+      <!-- 1. Description -->
+      <article id="sec-description" class="card">
+        <div class="card-header">
+          <div>
+            <h2 class="card-title">รายละเอียดและคำอธิบายรายวิชา</h2>
+            <p class="card-subtitle">Course Information &amp; Description</p>
+          </div>
+          <span class="section-tag">Description</span>
+        </div>
+        <div id="content-description"></div>
+      </article>
+
+      <!-- 2. Outcomes -->
+      <article id="sec-outcomes" class="card">
+        <div class="card-header">
+          <div>
+            <h2 class="card-title">ผลลัพธ์การเรียนรู้ของรายวิชา</h2>
+            <p class="card-subtitle">Course Learning Outcomes (CLOs)</p>
+          </div>
+          <span class="section-tag">Outcomes</span>
+        </div>
+        <div id="content-outcomes"></div>
+      </article>
+
+      <!-- 3. Assessment -->
+      <article id="sec-assessment" class="card">
+        <div class="card-header">
+          <div>
+            <h2 class="card-title">วิธีการประเมินผลลัพธ์การเรียนรู้</h2>
+            <p class="card-subtitle">Assessment Methods</p>
+          </div>
+          <span class="section-tag">Assessment</span>
+        </div>
+        <div id="content-assessment"></div>
+      </article>
+
+      <!-- 4. Grading -->
+      <article id="sec-grading" class="card">
+        <div class="card-header">
+          <div>
+            <h2 class="card-title">เกณฑ์การวัดและประเมินผล</h2>
+            <p class="card-subtitle">Grading Criteria</p>
+          </div>
+          <span class="section-tag">Grading</span>
+        </div>
+        <div id="content-grading"></div>
+      </article>
+
+      <!-- 5. Materials -->
+      <article id="sec-materials" class="card">
+        <div class="card-header">
+          <div>
+            <h2 class="card-title">เอกสารประกอบการเรียน</h2>
+            <p class="card-subtitle">Class Materials — กดปุ่มเอกสารในแต่ละบทเพื่อเปิดดูหรือดาวน์โหลด</p>
+          </div>
+          <span class="section-tag">Materials</span>
+        </div>
+        <div id="content-materials"></div>
+      </article>
+
+      <!-- Bottom Call-to-Action Bar -->
+      <div class="portal-cta-bar" style="margin-bottom:0;">
+        <div>
+          <div class="portal-cta-title">พร้อมส่งงานหรือตรวจสอบคะแนนแล้วใช่ไหม?</div>
+          <div class="portal-cta-sub">กดปุ่มด้านขวาเพื่อเข้าสู่ระบบส่งไฟล์งานและตรวจสอบสถานะการตรวจ</div>
+        </div>
+        <button id="btn-course-go-portal-bottom" type="button" class="btn btn-navy btn-lg">
+          เข้าสู่ระบบส่งงาน &rarr;
+        </button>
+      </div>
+    </section>
+
+    <!-- ==================== VIEW 3: STUDENT SUBMISSION DASHBOARD ==================== -->
     <section id="view-student" class="hidden">
-      <!-- Student Info + Stats -->
       <div class="card">
         <div class="card-header">
           <div>
-            <h2 class="card-title">ข้อมูลนักศึกษาและภาพรวมการส่งงาน</h2>
-            <p class="card-subtitle">ตรวจสอบสถานะงานที่ได้รับมอบหมาย อัปโหลดไฟล์ และติดตามผลคะแนน</p>
+            <h2 class="card-title">ระบบส่งงานนักศึกษา — ข้อมูลผู้ส่งและภาพรวม</h2>
+            <p class="card-subtitle">อัปโหลดไฟล์งาน ตรวจสอบสถานะการส่ง และดูผลคะแนน</p>
           </div>
+          <button id="btn-stu-back-course" type="button" class="btn btn-outline btn-sm">
+            &larr; กลับหน้ารายละเอียดรายวิชา
+          </button>
         </div>
 
         <div class="student-info-grid">
@@ -130,7 +265,6 @@
         <div id="stu-stats-grid" class="stats-grid"></div>
       </div>
 
-      <!-- Assignment List -->
       <div class="card">
         <div class="card-header">
           <div>
@@ -144,9 +278,8 @@
       </div>
     </section>
 
-    <!-- ==================== VIEW 3: TEACHER DASHBOARD ==================== -->
+    <!-- ==================== VIEW 4: TEACHER DASHBOARD ==================== -->
     <section id="view-teacher" class="hidden">
-      <!-- Summary Stats -->
       <div class="card">
         <div class="card-header">
           <div>
@@ -154,6 +287,9 @@
             <p class="card-subtitle">ตรวจให้คะแนนงาน เพิ่ม/แก้ไขรายการงาน และตรวจสอบตารางคะแนนรวมทั้งห้อง</p>
           </div>
           <div style="display:flex; gap:8px; flex-wrap:wrap;">
+            <button id="btn-teacher-back-course" type="button" class="btn btn-outline btn-sm">
+              &larr; หน้ารายละเอียดรายวิชา
+            </button>
             <a id="teacher-drive-link" href="#" target="_blank" rel="noopener noreferrer" class="btn btn-sky btn-sm hidden">
               เปิดโฟลเดอร์ Google Drive
             </a>
@@ -165,7 +301,6 @@
         <div id="teacher-stats-grid" class="stats-grid"></div>
       </div>
 
-      <!-- Teacher Sub-tabs -->
       <div class="nav-tabs" role="tablist">
         <button type="button" class="nav-tab-btn active" data-teacher-tab="grading">
           ตรวจงานและให้คะแนน

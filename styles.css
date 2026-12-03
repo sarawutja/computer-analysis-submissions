@@ -1,6 +1,6 @@
 /* ============================================================================
    RMUTT 09412315 — Computer and Data Analysis (คอมพิวเตอร์และการวิเคราะห์ข้อมูล)
-   Student Assignment Submission System — Light Academic Theme
+   Course Website + Student Assignment Submission System — Light Academic Theme
    ============================================================================ */
 
 :root {
@@ -50,6 +50,7 @@
 
 html {
   scroll-behavior: smooth;
+  scroll-padding-top: calc(var(--nav-height) + 18px);
 }
 
 body {
@@ -61,7 +62,7 @@ body {
   font-size: var(--font-content);
   background-color: var(--slate-50);
   color: var(--slate-900);
-  line-height: 1.6;
+  line-height: 1.65;
   -webkit-font-smoothing: antialiased;
 }
 
@@ -110,7 +111,7 @@ textarea {
   display: flex;
   align-items: center;
   justify-content: space-between;
-  gap: 16px;
+  gap: 14px;
   padding-top: 8px;
   padding-bottom: 8px;
 }
@@ -125,12 +126,12 @@ textarea {
 .brand-code {
   display: inline-flex;
   align-items: center;
-  padding: 4px 10px;
+  padding: 4px 11px;
   border-radius: 8px;
   background: var(--navy-900);
   color: var(--white);
   font-family: "Inter", "Sarabun", sans-serif;
-  font-size: 0.95rem;
+  font-size: 0.96rem;
   font-weight: 700;
   letter-spacing: 0.02em;
   white-space: nowrap;
@@ -139,30 +140,58 @@ textarea {
 .brand-title {
   font-weight: 700;
   color: var(--navy-900);
-  font-size: 1rem;
+  font-size: 0.98rem;
   white-space: nowrap;
   overflow: hidden;
   text-overflow: ellipsis;
 }
 
+.course-nav-links {
+  display: flex;
+  align-items: center;
+  gap: 3px;
+  list-style: none;
+  margin: 0;
+  padding: 0;
+}
+
+.course-nav-links a {
+  display: inline-block;
+  padding: 6px 10px;
+  border-radius: 7px;
+  font-family: "Inter", "Sarabun", sans-serif;
+  font-size: 0.9rem;
+  font-weight: 600;
+  color: var(--slate-700);
+  text-decoration: none;
+  transition: background-color 0.16s ease, color 0.16s ease;
+}
+
+.course-nav-links a:hover {
+  background: var(--sky-50);
+  color: var(--blue-700);
+  text-decoration: none;
+}
+
 .nav-user-area {
   display: flex;
   align-items: center;
-  gap: 10px;
+  gap: 8px;
   flex-shrink: 0;
+  flex-wrap: wrap;
 }
 
 .user-pill {
   display: inline-flex;
   align-items: center;
-  gap: 8px;
-  padding: 5px 12px;
+  gap: 7px;
+  padding: 5px 11px;
   border-radius: 999px;
   background: var(--sky-50);
   border: 1px solid #bae6fd;
   color: var(--navy-900);
   font-weight: 600;
-  font-size: 0.9rem;
+  font-size: 0.88rem;
 }
 
 .role-tag {
@@ -171,7 +200,7 @@ textarea {
   border-radius: 999px;
   background: var(--blue-600);
   color: var(--white);
-  font-size: 0.78rem;
+  font-size: 0.76rem;
   font-weight: 600;
 }
 
@@ -207,7 +236,7 @@ textarea {
 
 .banner-title-th {
   margin: 0;
-  font-size: clamp(1.3rem, 2.5vw, 1.7rem);
+  font-size: clamp(1.3rem, 2.5vw, 1.72rem);
   font-weight: 700;
   color: var(--navy-900);
   line-height: 1.25;
@@ -222,7 +251,7 @@ textarea {
 }
 
 .banner-instructor-box {
-  background: rgba(255, 255, 255, 0.88);
+  background: rgba(255, 255, 255, 0.9);
   border: 1px solid #bae6fd;
   border-radius: var(--radius-md);
   padding: 10px 16px;
@@ -242,7 +271,7 @@ textarea {
   color: var(--navy-900);
 }
 
-/* ---------- Main Area ---------- */
+/* ---------- Main Area & Cards ---------- */
 main {
   flex: 1;
   padding: 24px 0 48px;
@@ -276,9 +305,18 @@ main {
 }
 
 .card-subtitle {
-  font-size: 0.86rem;
+  font-size: 0.88rem;
   color: var(--slate-500);
   margin: 2px 0 0;
+}
+
+.section-tag {
+  font-family: "Inter", "Sarabun", sans-serif;
+  font-size: 0.82rem;
+  font-weight: 700;
+  color: var(--sky-600);
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
 }
 
 /* ---------- Buttons ---------- */
@@ -361,12 +399,18 @@ main {
   border-radius: 7px;
 }
 
+.btn-lg {
+  padding: 11px 22px;
+  font-size: 1rem;
+  border-radius: 10px;
+}
+
 .btn-block {
   width: 100%;
   padding: 11px 16px;
 }
 
-/* ---------- Alerts & Setup Warning ---------- */
+/* ---------- Alerts ---------- */
 .alert {
   padding: 12px 16px;
   border-radius: var(--radius-md);
@@ -399,10 +443,36 @@ main {
   color: var(--green-700);
 }
 
-/* ---------- Login Card ---------- */
-.login-shell {
-  max-width: 470px;
-  margin: 8px auto 0;
+/* ---------- Landing / Course Portal + Login Grid ---------- */
+.landing-grid {
+  display: grid;
+  grid-template-columns: 1.25fr 0.95fr;
+  gap: 22px;
+  align-items: start;
+}
+
+.feature-list {
+  display: grid;
+  gap: 12px;
+  margin-top: 14px;
+}
+
+.feature-item {
+  padding: 13px 16px;
+  border-radius: var(--radius-md);
+  background: var(--slate-50);
+  border: 1px solid var(--slate-200);
+}
+
+.feature-item-title {
+  font-weight: 700;
+  color: var(--navy-900);
+  margin-bottom: 2px;
+}
+
+.feature-item-desc {
+  font-size: 0.91rem;
+  color: var(--slate-600);
 }
 
 .role-tabs {
@@ -412,7 +482,7 @@ main {
   background: var(--slate-100);
   padding: 5px;
   border-radius: 10px;
-  margin-bottom: 20px;
+  margin-bottom: 18px;
 }
 
 .role-tab {
@@ -474,6 +544,172 @@ textarea.form-control {
   display: grid;
   grid-template-columns: 1fr 1fr;
   gap: 14px;
+}
+
+/* ---------- Action Callout Bar (Course Overview -> Submission Portal) ---------- */
+.portal-cta-bar {
+  background: linear-gradient(95deg, #f0f9ff 0%, #e0f2fe 100%);
+  border: 1px solid #bae6fd;
+  border-radius: var(--radius-lg);
+  padding: 18px 24px;
+  margin-bottom: 22px;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 14px;
+}
+
+.portal-cta-title {
+  font-size: 1.08rem;
+  font-weight: 700;
+  color: var(--navy-900);
+}
+
+.portal-cta-sub {
+  font-size: 0.91rem;
+  color: var(--slate-700);
+}
+
+/* ---------- Course Content Sections (5 Sheets) ---------- */
+.course-info-table {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: var(--font-content);
+}
+
+.course-info-table tr {
+  border-bottom: 1px solid var(--slate-100);
+}
+
+.course-info-table tr:last-child {
+  border-bottom: none;
+}
+
+.course-info-table th {
+  width: 26%;
+  min-width: 180px;
+  padding: 11px 14px 11px 4px;
+  text-align: left;
+  vertical-align: top;
+  font-weight: 700;
+  color: var(--navy-800);
+}
+
+.course-info-table td {
+  padding: 11px 4px 11px 12px;
+  vertical-align: top;
+  color: var(--slate-700);
+  white-space: pre-line;
+}
+
+.description-callout {
+  margin-top: 16px;
+  padding: 16px 20px;
+  border-radius: var(--radius-md);
+  background: var(--sky-50);
+  border-left: 4px solid var(--blue-600);
+  color: var(--slate-700);
+}
+
+.description-callout h3 {
+  margin: 0 0 6px;
+  font-size: var(--font-subheading);
+  color: var(--navy-900);
+}
+
+.description-callout p {
+  margin: 0 0 8px;
+  white-space: pre-line;
+}
+
+.description-callout p:last-child {
+  margin-bottom: 0;
+}
+
+.clo-prefix {
+  font-weight: 700;
+  color: var(--navy-900);
+}
+
+.pct-value {
+  font-family: "Inter", "Sarabun", sans-serif;
+  font-weight: 700;
+  color: var(--navy-900);
+}
+
+.grade-badge {
+  display: inline-block;
+  min-width: 36px;
+  padding: 2px 8px;
+  border-radius: 6px;
+  font-family: "Inter", "Sarabun", sans-serif;
+  font-weight: 700;
+  background: var(--sky-50);
+  color: var(--navy-900);
+  border: 1px solid #bae6fd;
+}
+
+.grade-badge.grade-f {
+  background: var(--red-50);
+  color: var(--red-700);
+  border-color: var(--red-200);
+}
+
+.grading-pass-note {
+  margin: 16px 0 10px;
+  font-weight: 700;
+  color: var(--navy-900);
+}
+
+.grading-appeal-box {
+  margin-top: 10px;
+  padding: 14px 18px;
+  border-radius: var(--radius-md);
+  background: var(--slate-50);
+  border: 1px solid var(--slate-200);
+  color: var(--slate-600);
+}
+
+/* ---------- Class Materials Cards ---------- */
+.materials-grid {
+  display: grid;
+  gap: 14px;
+}
+
+.material-card {
+  border: 1px solid var(--slate-200);
+  border-radius: var(--radius-md);
+  padding: 16px 20px;
+  background: var(--slate-50);
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 14px;
+}
+
+.material-chapter {
+  display: inline-block;
+  padding: 2px 10px;
+  border-radius: 6px;
+  background: var(--navy-900);
+  color: var(--white);
+  font-weight: 700;
+  font-size: 0.86rem;
+  margin-bottom: 5px;
+}
+
+.material-detail {
+  font-size: 1rem;
+  font-weight: 600;
+  color: var(--slate-900);
+}
+
+.material-buttons {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
 }
 
 /* ---------- Student Profile & Stats ---------- */
@@ -683,7 +919,7 @@ textarea.form-control {
   margin-top: 10px;
   padding: 10px 12px;
   border-radius: 8px;
-  background: rgba(255, 255, 255, 0.85);
+  background: rgba(255, 255, 255, 0.88);
   border-left: 3px solid var(--green-700);
   color: var(--slate-700);
 }
@@ -754,7 +990,7 @@ textarea.form-control {
   min-width: 210px;
 }
 
-/* ---------- Data Tables (Clean White & Soft Gray) ---------- */
+/* ---------- Data Tables ---------- */
 .table-wrap {
   width: 100%;
   overflow-x: auto;
@@ -774,14 +1010,14 @@ textarea.form-control {
   background: var(--navy-900);
   color: var(--white);
   font-weight: 600;
-  padding: 11px 12px;
+  padding: 11px 14px;
   text-align: left;
   white-space: nowrap;
   border-bottom: 1px solid var(--navy-800);
 }
 
 .data-table tbody td {
-  padding: 11px 12px;
+  padding: 11px 14px;
   border-bottom: 1px solid var(--slate-200);
   color: var(--slate-700);
   vertical-align: middle;
@@ -793,6 +1029,14 @@ textarea.form-control {
 
 .data-table tbody tr:nth-child(even) {
   background-color: var(--slate-50);
+}
+
+.data-table tfoot td {
+  padding: 11px 14px;
+  font-weight: 700;
+  color: var(--navy-900);
+  background: var(--sky-50);
+  border-top: 2px solid #bae6fd;
 }
 
 .text-center { text-align: center !important; }
@@ -1023,6 +1267,16 @@ textarea.form-control {
 }
 
 /* ---------- Responsive ---------- */
+@media (max-width: 960px) {
+  .landing-grid {
+    grid-template-columns: 1fr;
+  }
+
+  .course-nav-links {
+    display: none;
+  }
+}
+
 @media (max-width: 860px) {
   .stats-grid {
     grid-template-columns: repeat(2, minmax(0, 1fr));
@@ -1052,8 +1306,15 @@ textarea.form-control {
     grid-template-columns: 1fr;
   }
 
+  .course-info-table th,
+  .course-info-table td {
+    display: block;
+    width: 100%;
+    padding: 6px 2px;
+  }
+
   .user-pill {
-    font-size: 0.84rem;
+    font-size: 0.83rem;
     padding: 4px 9px;
   }
 }

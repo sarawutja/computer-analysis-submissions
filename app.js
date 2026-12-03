@@ -1,29 +1,31 @@
 /* ============================================================================
    RMUTT 09412315 — Computer and Data Analysis (คอมพิวเตอร์และการวิเคราะห์ข้อมูล)
-   Frontend Application — Connected to Google Apps Script Web App API
+   Frontend Application — Course Website + Student Assignment Submission System
    ============================================================================ */
 
 // *** สำคัญ: นำ Web App URL ที่ได้จากการ Deploy ไฟล์ Code.gs มาวางแทนที่ข้อความด้านล่าง ***
-const API_URL = "https://script.google.com/macros/s/AKfycby-sam7w9YjhSiL7xbohd8ARdQhruUXKyV_HnV5O_Yk_2AiV7VYuy3NdVIGMiaEPLZXeg/exec";
+const API_URL = "YOUR_APPS_SCRIPT_WEB_APP_URL_HERE";
 
 const MAX_FILE_SIZE_BYTES = 20 * 1024 * 1024; // 20 MB
 const ALLOWED_EXTENSIONS = [
   "pdf", "doc", "docx", "xls", "xlsx", "ppt", "pptx",
   "zip", "png", "jpg", "jpeg", "gif", "webp"
 ];
-const SESSION_STORAGE_KEY = "rmutt_09412315_session_v1";
+const SESSION_STORAGE_KEY = "rmutt_09412315_session_v2";
 
 // ==================== Application State ====================
 const state = {
   loginRole: "student",
   session: null,           // { token, user: { role, ... } }
+  activeScreen: "login",   // "login" | "course" | "portal"
+  courseData: null,        // { description, outcomes, assessment, grading, materials }
   studentData: null,       // { student, assignments, server_time }
   teacherData: null,       // { teacher, students, assignments, submissions, root_folder_url }
   activeTeacherTab: "grading",
-  uploadTarget: null,      // assignment object being uploaded
-  selectedFile: null,      // File object
+  uploadTarget: null,
+  selectedFile: null,
   assignmentModalMode: "create",
-  gradeTarget: null        // { assignment, student, submission }
+  gradeTarget: null
 };
 
 // ==================== API Communication ====================
@@ -47,7 +49,6 @@ async function apiRequest(action, payload = {}, loadingMessage = "กำลั�
       body.token = state.session.token;
     }
 
-    // ใช้ text/plain เพื่อหลีกเลี่ยง CORS Preflight (OPTIONS) เมื่อเรียก Apps Script จาก GitHub Pages
     const response = await fetch(API_URL, {
       method: "POST",
       headers: { "Content-Type": "text/plain;charset=utf-8" },
@@ -85,6 +86,10 @@ function escapeHtml(str) {
     .replace(/>/g, "&gt;")
     .replace(/"/g, "&quot;")
     .replace(/'/g, "&#39;");
+}
+
+function cleanText(val) {
+  return String(val == null ? "" : val).trim();
 }
 
 function getExtension(fileName) {
@@ -177,6 +182,13 @@ function showToast(message, type = "info") {
   }, 4200);
 }
 
+function sanitizeExternalUrl(url) {
+  const raw = cleanText(url);
+  if (!raw) return "";
+  if (/^https?:\/\//i.test(raw)) return raw;
+  return "https://" + raw;
+}
+
 // ==================== Session Management ====================
 function saveSession(sessionObj) {
   state.session = sessionObj;
@@ -197,6 +209,8 @@ function loadSession() {
 
 function clearSession() {
   state.session = null;
+  state.activeScreen = "login";
+  state.courseData = null;
   state.studentData = null;
   state.teacherData = null;
   try {
@@ -207,17 +221,26 @@ function clearSession() {
 // ==================== View Routing ====================
 function renderCurrentView() {
   const viewLogin = document.getElementById("view-login");
+  const viewCourse = document.getElementById("view-course");
   const viewStudent = document.getElementById("view-student");
   const viewTeacher = document.getElementById("view-teacher");
+
+  const brandCourseTitle = document.getElementById("brand-course-title");
+  const courseNavMenu = document.getElementById("course-nav-menu");
   const navUserArea = document.getElementById("nav-user-area");
   const navRoleTag = document.getElementById("nav-role-tag");
   const navUserName = document.getElementById("nav-user-name");
+  const btnNavCourse = document.getElementById("btn-nav-course");
+  const btnNavPortal = document.getElementById("btn-nav-portal");
 
   viewLogin.classList.add("hidden");
+  viewCourse.classList.add("hidden");
   viewStudent.classList.add("hidden");
   viewTeacher.classList.add("hidden");
+  courseNavMenu.classList.add("hidden");
 
   if (!state.session || !state.session.user) {
+    brandCourseTitle.classList.remove("hidden");
     navUserArea.classList.add("hidden");
     viewLogin.classList.remove("hidden");
     return;
@@ -225,17 +248,56 @@ function renderCurrentView() {
 
   navUserArea.classList.remove("hidden");
   const user = state.session.user;
+  const isTeacher = user.role === "teacher";
 
-  if (user.role === "student") {
-    navRoleTag.textContent = "นักศึกษา";
-    navRoleTag.classList.remove("teacher");
-    navUserName.textContent = user.full_name || user.student_id;
-    viewStudent.classList.remove("hidden");
-  } else {
+  if (isTeacher) {
     navRoleTag.textContent = "อาจารย์ผู้สอน";
     navRoleTag.classList.add("teacher");
     navUserName.textContent = user.teacher_name || user.username;
-    viewTeacher.classList.remove("hidden");
+    btnNavPortal.textContent = "แผงควบคุมอาจารย์";
+  } else {
+    navRoleTag.textContent = "นักศึกษา";
+    navRoleTag.classList.remove("teacher");
+    navUserName.textContent = user.full_name || user.student_id;
+    btnNavPortal.textContent = "เข้าสู่ระบบส่งงาน";
+  }
+
+  if (state.activeScreen === "course") {
+    brandCourseTitle.classList.add("hidden");
+    courseNavMenu.classList.remove("hidden");
+    btnNavCourse.classList.add("hidden");
+    btnNavPortal.classList.remove("hidden");
+    viewCourse.classList.remove("hidden");
+  } else {
+    brandCourseTitle.classList.remove("hidden");
+    btnNavCourse.classList.remove("hidden");
+    btnNavPortal.classList.add("hidden");
+    if (isTeacher) {
+      viewTeacher.classList.remove("hidden");
+    } else {
+      viewStudent.classList.remove("hidden");
+    }
+  }
+}
+
+async function navigateToCourseOverview() {
+  state.activeScreen = "course";
+  renderCurrentView();
+  window.scrollTo({ top: 0, behavior: "smooth" });
+  if (!state.courseData) {
+    await loadCourseOverview();
+  }
+}
+
+async function navigateToPortal() {
+  if (!state.session || !state.session.user) return;
+  state.activeScreen = "portal";
+  renderCurrentView();
+  window.scrollTo({ top: 0, behavior: "smooth" });
+  if (state.session.user.role === "student") {
+    await loadStudentDashboard();
+  } else {
+    await loadTeacherDashboard();
   }
 }
 
@@ -278,13 +340,11 @@ async function handleLoginSubmit(e) {
 
     saveSession({ token: res.token, user: res.user });
     document.getElementById("login-password").value = "";
-    renderCurrentView();
 
-    if (res.user.role === "student") {
-      await loadStudentDashboard();
-    } else {
-      await loadTeacherDashboard();
-    }
+    // หลัง Login ทั้งนักศึกษาและอาจารย์จะเห็นหน้ารายละเอียดรายวิชาก่อน
+    state.activeScreen = "course";
+    renderCurrentView();
+    await loadCourseOverview();
     showToast("เข้าสู่ระบบเรียบร้อยแล้ว", "success");
   } catch (err) {
     errBox.textContent = err.message;
@@ -292,7 +352,425 @@ async function handleLoginSubmit(e) {
   }
 }
 
-// ==================== Student Dashboard ====================
+// ==================== Course Details Renderer (5 Sheets) ====================
+async function loadCourseOverview() {
+  const res = await apiRequest(
+    "getCourseContent",
+    {},
+    "กำลังโหลดรายละเอียดรายวิชาจาก Google Sheet..."
+  );
+  state.courseData = res;
+  renderCourseOverview();
+}
+
+function renderCourseOverview() {
+  const data = state.courseData;
+  const user = state.session && state.session.user;
+  if (!data || !user) return;
+
+  const isTeacher = user.role === "teacher";
+  const displayName = isTeacher
+    ? (user.teacher_name || user.username)
+    : `${user.student_id} ${user.full_name}`;
+
+  document.getElementById("course-welcome-title").textContent =
+    `สวัสดีคุณ ${displayName} — รายละเอียดรายวิชา 09412315`;
+  document.getElementById("course-welcome-sub").textContent = isTeacher
+    ? "ตรวจสอบรายละเอียดรายวิชาทั้ง 5 ส่วน หรือกดปุ่มเพื่อเข้าสู่แผงควบคุมตรวจงานและจัดการงาน"
+    : "ศึกษาคำอธิบายรายวิชา เกณฑ์การให้คะแนน และดาวน์โหลดเอกสารประกอบการเรียน หรือกดปุ่มเพื่อส่งงาน";
+
+  const topBtn = document.getElementById("btn-course-go-portal");
+  const botBtn = document.getElementById("btn-course-go-portal-bottom");
+  if (isTeacher) {
+    topBtn.innerHTML = "เข้าสู่แผงควบคุมตรวจงาน / จัดการงาน &rarr;";
+    botBtn.innerHTML = "เข้าสู่แผงควบคุมตรวจงาน / จัดการงาน &rarr;";
+  } else {
+    topBtn.innerHTML = "เข้าสู่ระบบส่งงาน &rarr;";
+    botBtn.innerHTML = "เข้าสู่ระบบส่งงาน &rarr;";
+  }
+
+  renderDescriptionSheet(data.description || []);
+  renderOutcomesSheet(data.outcomes || []);
+  renderAssessmentSheet(data.assessment || []);
+  renderGradingSheet(data.grading || []);
+  renderMaterialsSheet(data.materials || []);
+}
+
+function renderDescriptionSheet(rows) {
+  const container = document.getElementById("content-description");
+  const valid = rows.filter((r) => r.some((c) => cleanText(c) !== ""));
+  if (!valid.length) {
+    container.innerHTML = `<div class="alert alert-info" style="margin-bottom:0;">ยังไม่มีข้อมูลในแท็บ Description</div>`;
+    return;
+  }
+
+  // ข้ามแถวหัวตารางหากแถวแรกเป็นคำว่า "หัวข้อ" / "Topic" / "รายละเอียด"
+  let startIdx = 0;
+  const firstA = cleanText(valid[0][0]).toLowerCase();
+  if (firstA === "หัวข้อ" || firstA === "topic" || firstA === "รายการ") {
+    startIdx = 1;
+  }
+
+  const infoRows = [];
+  const callouts = [];
+
+  for (let i = startIdx; i < valid.length; i++) {
+    const colA = cleanText(valid[i][0]);
+    const colB = cleanText(valid[i][1]);
+    if (!colA && !colB) continue;
+
+    if (colA && colB) {
+      if (colA.includes("คำอธิบาย") || colA.toLowerCase().includes("description")) {
+        callouts.push({ title: colA, text: colB });
+      } else {
+        infoRows.push({ label: colA, value: colB });
+      }
+    } else {
+      callouts.push({ title: "", text: colA || colB });
+    }
+  }
+
+  let html = "";
+  if (infoRows.length > 0) {
+    html += `<table class="course-info-table"><tbody>`;
+    infoRows.forEach((item) => {
+      html += `
+        <tr>
+          <th>${escapeHtml(item.label)}</th>
+          <td>${escapeHtml(item.value)}</td>
+        </tr>
+      `;
+    });
+    html += `</tbody></table>`;
+  }
+
+  if (callouts.length > 0) {
+    html += `<div class="description-callout">`;
+    callouts.forEach((c) => {
+      if (c.title) {
+        html += `<h3>${escapeHtml(c.title)}</h3>`;
+      }
+      html += `<p>${escapeHtml(c.text)}</p>`;
+    });
+    html += `</div>`;
+  }
+
+  container.innerHTML = html;
+}
+
+function renderOutcomesSheet(rows) {
+  const container = document.getElementById("content-outcomes");
+  const valid = rows.filter((r) => r.some((c) => cleanText(c) !== ""));
+  if (!valid.length) {
+    container.innerHTML = `<div class="alert alert-info" style="margin-bottom:0;">ยังไม่มีข้อมูลในแท็บ Outcomes</div>`;
+    return;
+  }
+
+  const hasHeader =
+    cleanText(valid[0][0]).includes("ผลลัพธ์") ||
+    cleanText(valid[0][0]).toLowerCase().includes("outcome") ||
+    cleanText(valid[0][1]).includes("สัดส่วน") ||
+    cleanText(valid[0][1]).includes("%");
+
+  const headerCol0 = hasHeader ? cleanText(valid[0][0]) : "ผลลัพธ์การเรียนรู้ของรายวิชา (CLOs)";
+  const headerCol1 = hasHeader ? cleanText(valid[0][1]) : "สัดส่วนการประเมิน (%)";
+  const bodyRows = hasHeader ? valid.slice(1) : valid;
+
+  let totalPct = 0;
+  let hasNumericPct = false;
+
+  const tbodyHtml = bodyRows
+    .filter((r) => cleanText(r[0]) !== "" || cleanText(r[1]) !== "")
+    .map((r) => {
+      const text = cleanText(r[0]);
+      const rawPct = cleanText(r[1]).replace(/%/g, "").trim();
+      const num = parseFloat(rawPct);
+      if (!isNaN(num)) {
+        totalPct += num;
+        hasNumericPct = true;
+      }
+
+      const formattedClo = escapeHtml(text).replace(
+        /^(CLO\s*\d+\s*:?)/i,
+        '<span class="clo-prefix">$1</span>'
+      );
+
+      return `
+        <tr>
+          <td>${formattedClo}</td>
+          <td class="text-center pct-value">${escapeHtml(rawPct || "-")}</td>
+        </tr>
+      `;
+    })
+    .join("");
+
+  container.innerHTML = `
+    <div class="table-wrap">
+      <table class="data-table">
+        <thead>
+          <tr>
+            <th>${escapeHtml(headerCol0)}</th>
+            <th class="text-center" style="width:200px;">${escapeHtml(headerCol1)}</th>
+          </tr>
+        </thead>
+        <tbody>${tbodyHtml}</tbody>
+        ${
+          hasNumericPct
+            ? `<tfoot>
+                <tr>
+                  <td class="text-right">รวมสัดส่วนการประเมินทั้งหมด (%)</td>
+                  <td class="text-center pct-value">${totalPct}</td>
+                </tr>
+              </tfoot>`
+            : ""
+        }
+      </table>
+    </div>
+  `;
+}
+
+function renderAssessmentSheet(rows) {
+  const container = document.getElementById("content-assessment");
+  const valid = rows.filter((r) => r.some((c) => cleanText(c) !== ""));
+  if (!valid.length) {
+    container.innerHTML = `<div class="alert alert-info" style="margin-bottom:0;">ยังไม่มีข้อมูลในแท็บ Assessment</div>`;
+    return;
+  }
+
+  const hasHeader =
+    cleanText(valid[0][0]).includes("วิธีการประเมิน") ||
+    cleanText(valid[0][0]).toLowerCase().includes("assessment") ||
+    cleanText(valid[0][1]).includes("สัดส่วน") ||
+    cleanText(valid[0][1]).includes("%");
+
+  const headerCol0 = hasHeader ? cleanText(valid[0][0]) : "วิธีการประเมินผลลัพธ์การเรียนรู้";
+  const headerCol1 = hasHeader ? cleanText(valid[0][1]) : "สัดส่วนการประเมิน (%)";
+  const bodyRows = hasHeader ? valid.slice(1) : valid;
+
+  let totalPct = 0;
+  let hasNumericPct = false;
+
+  const tbodyHtml = bodyRows
+    .filter((r) => cleanText(r[0]) !== "" || cleanText(r[1]) !== "")
+    .map((r) => {
+      const method = cleanText(r[0]);
+      const rawPct = cleanText(r[1]).replace(/%/g, "").trim();
+      const num = parseFloat(rawPct);
+      if (!isNaN(num)) {
+        totalPct += num;
+        hasNumericPct = true;
+      }
+      return `
+        <tr>
+          <td>${escapeHtml(method)}</td>
+          <td class="text-center pct-value">${escapeHtml(rawPct || "-")}</td>
+        </tr>
+      `;
+    })
+    .join("");
+
+  container.innerHTML = `
+    <div class="table-wrap">
+      <table class="data-table">
+        <thead>
+          <tr>
+            <th>${escapeHtml(headerCol0)}</th>
+            <th class="text-center" style="width:200px;">${escapeHtml(headerCol1)}</th>
+          </tr>
+        </thead>
+        <tbody>${tbodyHtml}</tbody>
+        ${
+          hasNumericPct
+            ? `<tfoot>
+                <tr>
+                  <td class="text-right">รวมทั้งหมด (%)</td>
+                  <td class="text-center pct-value">${totalPct}</td>
+                </tr>
+              </tfoot>`
+            : ""
+        }
+      </table>
+    </div>
+  `;
+}
+
+function renderGradingSheet(rows) {
+  const container = document.getElementById("content-grading");
+  const valid = rows.filter((r) => r.some((c) => cleanText(c) !== ""));
+  if (!valid.length) {
+    container.innerHTML = `<div class="alert alert-info" style="margin-bottom:0;">ยังไม่มีข้อมูลในแท็บ Grading</div>`;
+    return;
+  }
+
+  let headerIdx = valid.findIndex((r) => cleanText(r[0]).includes("ระดับคะแนน") || cleanText(r[0]).toLowerCase() === "grade");
+  if (headerIdx === -1) headerIdx = 0;
+
+  const introLines = valid.slice(0, headerIdx).map((r) => cleanText(r[0])).filter(Boolean);
+  const headerRow = valid[headerIdx];
+  const col0 = cleanText(headerRow[0]) || "ระดับคะแนน";
+  const col1 = cleanText(headerRow[1]) || "ค่าระดับคะแนนต่อหน่วยกิต";
+  const col2 = cleanText(headerRow[2]) || "ช่วงคะแนน";
+
+  const gradeRows = [];
+  const noteLines = [];
+
+  for (let i = headerIdx + 1; i < valid.length; i++) {
+    const a = cleanText(valid[i][0]);
+    const b = cleanText(valid[i][1]);
+    const c = cleanText(valid[i][2]);
+    if (!a && !b && !c) continue;
+
+    if (b || c) {
+      gradeRows.push({ grade: a, point: b, range: c });
+    } else if (a) {
+      noteLines.push(a);
+    }
+  }
+
+  const introText = introLines.length > 0
+    ? introLines.join(" ")
+    : "ให้เป็นไปตามประกาศมหาวิทยาลัยเทคโนโลยีราชมงคลธัญบุรี เรื่อง เกณฑ์การวัดและประเมินผลการศึกษาระดับปริญญาตรี โดยการประเมินผลการศึกษาในแต่ละรายวิชากำหนดเป็นระดับคะแนน ค่าระดับคะแนนต่อหน่วยกิต และช่วงคะแนน ดังต่อไปนี้";
+
+  const tbodyHtml = gradeRows
+    .map((g) => {
+      const isF = g.grade.toUpperCase() === "F";
+      return `
+        <tr>
+          <td class="text-center">
+            <span class="grade-badge ${isF ? "grade-f" : ""}">${escapeHtml(g.grade)}</span>
+          </td>
+          <td class="text-center">${escapeHtml(g.point)}</td>
+          <td class="text-center">${escapeHtml(g.range)}</td>
+        </tr>
+      `;
+    })
+    .join("");
+
+  let notesHtml = "";
+  noteLines.forEach((line) => {
+    if (line.includes("ผ่านเกณฑ์") || line.includes("สัญลักษณ์ D")) {
+      notesHtml += `<p class="grading-pass-note">${escapeHtml(line)}</p>`;
+    } else {
+      notesHtml += `<div class="grading-appeal-box">${escapeHtml(line)}</div>`;
+    }
+  });
+
+  container.innerHTML = `
+    <p style="margin-top:0; color:var(--slate-700);">${escapeHtml(introText)}</p>
+    <div class="table-wrap">
+      <table class="data-table">
+        <thead>
+          <tr>
+            <th class="text-center" style="width:30%;">${escapeHtml(col0)}</th>
+            <th class="text-center" style="width:35%;">${escapeHtml(col1)}</th>
+            <th class="text-center" style="width:35%;">${escapeHtml(col2)}</th>
+          </tr>
+        </thead>
+        <tbody>${tbodyHtml}</tbody>
+      </table>
+    </div>
+    ${notesHtml}
+  `;
+}
+
+function renderMaterialsSheet(rows) {
+  const container = document.getElementById("content-materials");
+  const valid = rows.filter((r) => r.some((c) => cleanText(c) !== ""));
+  if (!valid.length) {
+    container.innerHTML = `<div class="alert alert-info" style="margin-bottom:0;">ยังไม่มีเอกสารประกอบการเรียนในแท็บ Materials</div>`;
+    return;
+  }
+
+  // ตรวจสอบแถวหัวตาราง
+  const firstA = cleanText(valid[0][0]).toLowerCase();
+  const hasHeader =
+    firstA.includes("บทที่") ||
+    firstA.includes("chapter") ||
+    firstA.includes("หน่วย") ||
+    cleanText(valid[0][1]).includes("รายละเอียด");
+
+  const dataRows = hasHeader ? valid.slice(1) : valid;
+  if (!dataRows.length) {
+    container.innerHTML = `<div class="alert alert-info" style="margin-bottom:0;">ยังไม่มีรายการเอกสารในแท็บ Materials</div>`;
+    return;
+  }
+
+  // รองรับทั้ง 2 โครงสร้างชีต Materials:
+  // แบบ A (แถวละ 1 ปุ่ม): บทที่ | รายละเอียด | ชื่อปุ่มเอกสาร | ลิงก์เอกสาร (จัดกลุ่มบทเดียวกันให้อัตโนมัติ)
+  // แบบ B (1 บทหลายปุ่มในแถวเดียว): บทที่ | รายละเอียด | ชื่อปุ่ม 1 | ลิงก์ 1 | ชื่อปุ่ม 2 | ลิงก์ 2 ...
+  const chapterMap = new Map();
+  let lastChapter = "";
+  let lastDetail = "";
+
+  dataRows.forEach((r) => {
+    const rawChapter = cleanText(r[0]);
+    const rawDetail = cleanText(r[1]);
+    const chapter = rawChapter || lastChapter || "เอกสารประกอบการเรียน";
+    const detail = rawDetail || (rawChapter ? "" : lastDetail);
+
+    if (rawChapter) lastChapter = rawChapter;
+    if (rawDetail) lastDetail = rawDetail;
+
+    const groupKey = chapter + "||" + detail;
+    if (!chapterMap.has(groupKey)) {
+      chapterMap.set(groupKey, {
+        chapter,
+        detail,
+        buttons: []
+      });
+    }
+    const entry = chapterMap.get(groupKey);
+
+    // อ่านคู่คอลัมน์ (ชื่อปุ่ม, ลิงก์) ตั้งแต่คอลัมน์ที่ 3 (index 2) เป็นต้นไป
+    for (let c = 2; c < r.length; c += 2) {
+      const btnLabel = cleanText(r[c]);
+      const btnUrl = cleanText(r[c + 1]);
+      if (btnLabel && btnUrl) {
+        entry.buttons.push({ label: btnLabel, url: sanitizeExternalUrl(btnUrl) });
+      } else if (btnLabel && /^https?:\/\//i.test(btnLabel)) {
+        entry.buttons.push({ label: "เปิดเอกสาร", url: btnLabel });
+      }
+    }
+  });
+
+  const groups = Array.from(chapterMap.values());
+  if (!groups.length) {
+    container.innerHTML = `<div class="alert alert-info" style="margin-bottom:0;">ยังไม่มีรายการเอกสารในแท็บ Materials</div>`;
+    return;
+  }
+
+  container.innerHTML = `
+    <div class="materials-grid">
+      ${groups
+        .map((g) => {
+          const btnsHtml = g.buttons.length
+            ? g.buttons
+                .map(
+                  (b) => `
+                    <a href="${escapeHtml(b.url)}" target="_blank" rel="noopener noreferrer" class="btn btn-sky btn-sm">
+                      ${escapeHtml(b.label)}
+                    </a>
+                  `
+                )
+                .join("")
+            : `<span style="color:var(--slate-500); font-size:0.88rem;">ยังไม่มีลิงก์เอกสาร</span>`;
+
+          return `
+            <div class="material-card">
+              <div>
+                <span class="material-chapter">${escapeHtml(g.chapter)}</span>
+                ${g.detail ? `<div class="material-detail">${escapeHtml(g.detail)}</div>` : ""}
+              </div>
+              <div class="material-buttons">${btnsHtml}</div>
+            </div>
+          `;
+        })
+        .join("")}
+    </div>
+  `;
+}
+
+// ==================== Student Submission Dashboard ====================
 async function loadStudentDashboard() {
   const res = await apiRequest("getStudentDashboard", {}, "กำลังโหลดข้อมูลงานของคุณ...");
   state.studentData = res;
@@ -354,7 +832,6 @@ function renderStudentDashboard() {
       const isClosed = asg.status !== "open";
       const overdueNow = isPastDeadline(asg.deadline);
 
-      // สถานะ 3 ขั้นตอน: ยังไม่ส่ง -> ส่งแล้ว (รอตรวจ) -> ตรวจแล้ว
       let badgesHtml = "";
       if (!sub) {
         badgesHtml += `<span class="badge badge-pending">ยังไม่ส่ง</span>`;
@@ -983,7 +1460,6 @@ function openAssignmentModal(mode, assignmentId = null) {
     titleInput.value = "";
     descInput.value = "";
     maxInput.value = "10";
-    // ค่าเริ่มต้น Deadline = อีก 7 วัน เวลา 23:59
     const defaultDate = new Date(Date.now() + 7 * 24 * 60 * 60 * 1000);
     const yyyy = defaultDate.getFullYear();
     const mm = String(defaultDate.getMonth() + 1).padStart(2, "0");
@@ -1151,7 +1627,6 @@ function exportScorebookCsv() {
     );
   });
 
-  // ใส่ UTF-8 BOM (\uFEFF) เพื่อให้เปิดภาษาไทยใน Microsoft Excel ได้ถูกต้องทันที
   const blob = new Blob(["\uFEFF" + lines.join("\r\n")], { type: "text/csv;charset=utf-8;" });
   const url = URL.createObjectURL(blob);
   const link = document.createElement("a");
@@ -1185,6 +1660,14 @@ function bindEvents() {
   // Login form
   document.getElementById("login-form").addEventListener("submit", handleLoginSubmit);
 
+  // Top nav & CTA navigation between Course Overview and Submission Portal
+  document.getElementById("btn-nav-course").addEventListener("click", navigateToCourseOverview);
+  document.getElementById("btn-nav-portal").addEventListener("click", navigateToPortal);
+  document.getElementById("btn-course-go-portal").addEventListener("click", navigateToPortal);
+  document.getElementById("btn-course-go-portal-bottom").addEventListener("click", navigateToPortal);
+  document.getElementById("btn-stu-back-course").addEventListener("click", navigateToCourseOverview);
+  document.getElementById("btn-teacher-back-course").addEventListener("click", navigateToCourseOverview);
+
   // Logout & Refresh
   document.getElementById("btn-logout").addEventListener("click", () => {
     clearSession();
@@ -1195,12 +1678,14 @@ function bindEvents() {
   document.getElementById("btn-refresh").addEventListener("click", async () => {
     if (!state.session) return;
     try {
-      if (state.session.user.role === "student") {
+      if (state.activeScreen === "course") {
+        await loadCourseOverview();
+      } else if (state.session.user.role === "student") {
         await loadStudentDashboard();
       } else {
         await loadTeacherDashboard();
       }
-      showToast("อัปเดตข้อมูลล่าสุดเรียบร้อยแล้ว", "success");
+      showToast("อัปเดตข้อมูลล่าสุดจาก Google Sheet เรียบร้อยแล้ว", "success");
     } catch (err) {
       showToast(err.message, "error");
     }
@@ -1315,13 +1800,10 @@ async function init() {
   const saved = loadSession();
   if (saved && saved.token && saved.user) {
     state.session = saved;
+    state.activeScreen = "course";
     renderCurrentView();
     try {
-      if (saved.user.role === "student") {
-        await loadStudentDashboard();
-      } else {
-        await loadTeacherDashboard();
-      }
+      await loadCourseOverview();
     } catch (err) {
       clearSession();
       renderCurrentView();
